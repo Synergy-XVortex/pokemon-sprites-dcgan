@@ -1,0 +1,10 @@
+# PyTorch: on Windows/Linux with an NVIDIA GPU, install the CUDA build first by following
+# https://pytorch.org/get-started/locally/ and then run `pip install -r requirements.txt`.
+torch>=2.4
+torchvision>=0.19
+numpy>=1.26
+pillow>=10.0
+pyyaml>=6.0
+matplotlib>=3.8
+kagglehub>=0.3
+jupyter>=1.0

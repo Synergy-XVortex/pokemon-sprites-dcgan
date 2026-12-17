@@ -1,0 +1,10 @@
+# Dataset files: Pokemon artwork is not ours to redistribute (see README, "Dataset and licence").
+data/
+# Full training runs (checkpoints with discriminator); the small files worth keeping are copied to results/.
+runs/
+outputs/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
