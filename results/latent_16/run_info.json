@@ -1,0 +1,11 @@
+{
+  "name": "latent_16",
+  "seed": 42,
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "torch_version": "2.11.0+cu128",
+  "python_version": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "num_train_images": 737,
+  "optimizer_steps": 5500,
+  "training_minutes": 1.79
+}
