@@ -242,11 +242,13 @@ de peu d'exemples pour apprendre des parties récurrentes.
 
 - **Dimension latente (`latent_16`)** : pas de différence notable avec `baseline`. Seize dimensions suffisent pour
   ce dataset ; la dimension latente n'est pas le facteur limitant.
-- **Symétrie horizontale (`no_flip`)** : sans elle, le discriminateur prend le dessus plus tôt (vers l'époque 200
-  contre 300 à 400). Les échantillons sont plus bruités, avec un fond gris, et moins divers. Doubler artificiellement
+- **Symétrie horizontale (`no_flip`)** : sans elle, le discriminateur prend le dessus plus tôt : à l'époque 250,
+  D(G(z)) vaut déjà 0,04 contre 0,13 pour `baseline`. Les échantillons sont plus bruités, avec un fond gris, et
+  moins divers. Doubler artificiellement
   les 737 images aide donc nettement.
 - **DiffAugment** : c'est le changement le plus marqué. Sans lui, les trois runs montrent le même symptôme : à la fin,
-  le discriminateur reconnaît presque parfaitement les vraies images (D(x) ≈ 0,88) et rejette les fausses
+  le discriminateur reconnaît presque parfaitement les vraies images (D(x) ≈ 0,88, pour une cible maximale de 0,9
+  à cause du lissage des étiquettes) et rejette les fausses
   (D(G(z)) ≈ 0,01 à 0,03). La perte du générateur remonte alors, avec des pics d'instabilité. C'est le sur-apprentissage
   typique d'un discriminateur sur peu de données. Avec DiffAugment, l'équilibre s'établit dès l'époque 100 environ et
   reste stable (D(x) ≈ 0,52, D(G(z)) ≈ 0,39, pertes plates). Visuellement, les sprites sont plus lisses, le fond est
@@ -286,9 +288,13 @@ results/        poids du générateur, figures et mesures de chaque run
 
 ## 10. Contributions et outils utilisés
 
-- **Clément :** choix du sujet et du dataset, entraînements, analyse des résultats, rédaction. **À COMPLÉTER**
-- **Assistant IA :** le code, la structure de ce README et une première version de l'analyse ont été rédigés avec
-  l'aide de Claude (Anthropic), puis relus, exécutés et validés par l'auteur.
+- **Clément (auteur, travail individuel) :** choix du sujet 03, du dataset et du modèle (DCGAN plutôt que VAE) ;
+  choix des réglages à comparer, dont l'ajout de DiffAugment après observation du sur-apprentissage du discriminateur ;
+  exécution de toute la chaîne sur sa machine (préparation des données, quatre entraînements, évaluation,
+  comparaison) et publication des résultats ; relecture et validation du rendu.
+- **Assistant IA (Claude, Anthropic) :** écriture du code (`sprites_gan/`), du notebook de démonstration et du
+  README, y compris une première rédaction des sections Résultats et Analyse à partir des résultats produits par
+  l'auteur. Le code a été testé par l'assistant sur des données factices, puis exécuté sur le vrai dataset par l'auteur.
 - Références : S. Zhao et al., *Differentiable Augmentation for Data-Efficient GAN Training*, NeurIPS 2020 ;
   A. Radford, L. Metz, S. Chintala, *Unsupervised Representation Learning with Deep Convolutional
   Generative Adversarial Networks*, ICLR 2016 ; I. Goodfellow et al., *Generative Adversarial Nets*, NeurIPS 2014 ;
