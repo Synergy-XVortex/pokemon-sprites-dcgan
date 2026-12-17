@@ -1,0 +1,29 @@
+{
+  "run": "diffaugment",
+  "num_generated": 1000,
+  "evaluation_seed": 2027,
+  "nearest_train_distance": {
+    "generated": {
+      "mean": 0.20347900688648224,
+      "median": 0.20416094362735748,
+      "p05": 0.14539405703544617,
+      "p95": 0.2610025107860565,
+      "min": 0.1017407551407814
+    },
+    "test_reference": {
+      "mean": 0.19937767088413239,
+      "median": 0.19528675079345703,
+      "p05": 0.1398451030254364,
+      "p95": 0.26160481572151184,
+      "min": 0.13192632794380188
+    }
+  },
+  "copy_threshold": 0.1398451030254364,
+  "suspected_copy_rate": 0.02800000086426735,
+  "diversity_mean_pairwise_distance": {
+    "generated": 0.28353166580200195,
+    "test": 0.286234050989151,
+    "train": 0.28812894225120544,
+    "set_size": 82
+  }
+}
