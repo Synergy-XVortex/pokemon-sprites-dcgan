@@ -4,8 +4,6 @@ Projet final du module **IA générative** (ESEO, 2026–2027), sujet 03 « GAN 
 
 **Auteur :** Clément (travail individuel)
 
-> ⚠️ Les sections marquées **À COMPLÉTER** attendent les résultats de l'entraînement complet sur le vrai dataset.
-
 ## 1. Problématique
 
 L'objectif est de générer des **créatures originales façon Pokémon en 32 × 32 pixels**, à partir d'un vecteur
@@ -127,8 +125,8 @@ python -m sprites_gan.evaluate --run runs/diffaugment
 python -m sprites_gan.compare results/baseline results/latent_16 results/no_flip results/diffaugment
 
 # 4. Générer de nouveaux sprites (outputs/)
-python -m sprites_gan.generate --checkpoint results/baseline/generator.pt --num 64 --seed 123 --save-individual
-python -m sprites_gan.generate --checkpoint results/baseline/generator.pt --interpolate 6 --seed 123
+python -m sprites_gan.generate --checkpoint results/diffaugment/generator.pt --num 64 --seed 123 --save-individual
+python -m sprites_gan.generate --checkpoint results/diffaugment/generator.pt --interpolate 6 --seed 123
 ```
 
 Démo interactive : `jupyter notebook notebooks/demo.ipynb` (utilise les poids de `results/`, sans dataset ni GPU).
@@ -166,21 +164,116 @@ proches. Elle ne mesure ni la plausibilité ni le « style Pokémon ». Une mesu
 un réseau pré-entraîné sur des photos (ImageNet), peu adapté à des sprites 32 × 32, et serait très bruitée avec
 seulement ~80 images de test.
 
-## 7. Résultats — **À COMPLÉTER**
+## 7. Résultats
 
-<!-- Insérer ici results/comparison.md, results/loss_comparison.png et, pour chaque run,
-     samples_unselected.png, nearest_neighbours.png et loss_curves.png, puis les commenter. -->
+Entraînement sur une NVIDIA GeForce RTX 4060 Laptop GPU (PyTorch 2.11, CUDA 12.8, Windows 11) :
+737 sprites d'entraînement, 82 de test, 500 époques (5 500 itérations), environ 2 minutes par run.
 
-## 8. Analyse critique, limites et pistes — **À COMPLÉTER**
+### Tableau comparatif
 
-<!-- À rédiger à partir des résultats observés. Points à discuter :
-     - stabilité de l'entraînement (oscillations, D(x) proche de 1 => discriminateur dominant) ;
-     - mode collapse éventuel et effet de la dimension latente ;
-     - effet de la symétrie horizontale sur la copie et la diversité ;
-     - perte d'information au passage 256 -> 32 px et fond blanc ;
-     - échecs observés (formes informes, couleurs moyennées).
-     Pistes : DiffAugment, spectral normalization, WGAN-GP, GAN conditionnel par type,
-     palette de couleurs quantifiée pour un vrai rendu pixel art. -->
+Mesures sur 1 000 sprites générés (graine d'évaluation 2027). Distances en RMSE par pixel, valeurs dans [0, 1].
+
+| Run | Latent | Flip | DiffAugment | Temps (min) | Distance au plus proche voisin, médiane (générés / test) | Copies suspectes | Diversité (générés / test) | D(x) / D(G(z)) à l'époque 500 |
+|---|---|---|---|---|---|---|---|---|
+| baseline | 100 | oui | non | 1,85 | 0,202 / 0,195 | 5,9 % | 0,281 / 0,286 | 0,88 / 0,03 |
+| latent_16 | 16 | oui | non | 1,79 | 0,199 / 0,195 | 8,0 % | 0,290 / 0,286 | 0,88 / 0,03 |
+| no_flip | 100 | non | non | 1,58 | 0,197 / 0,195 | 4,1 % | 0,241 / 0,286 | 0,89 / 0,01 |
+| **diffaugment** | 100 | oui | couleur, translation, cutout | 2,15 | 0,204 / 0,195 | **2,8 %** | 0,284 / 0,286 | **0,52 / 0,39** |
+
+Tableau brut généré par le script : [`results/comparison.md`](results/comparison.md).
+
+### Échantillons (64 premiers, non sélectionnés)
+
+| baseline | diffaugment |
+|---|---|
+| ![baseline](results/baseline/samples_unselected.png) | ![diffaugment](results/diffaugment/samples_unselected.png) |
+
+| latent_16 | no_flip |
+|---|---|
+| ![latent_16](results/latent_16/samples_unselected.png) | ![no_flip](results/no_flip/samples_unselected.png) |
+
+Sprites réels du jeu de test, au même format, pour comparaison : [`results/baseline/real_test_sprites.png`](results/baseline/real_test_sprites.png).
+
+### Courbes d'entraînement
+
+![Comparaison des pertes](results/loss_comparison.png)
+
+![Courbes du run diffaugment](results/diffaugment/loss_curves.png)
+
+### Plus proches voisins (run diffaugment)
+
+Chaque ligne : un sprite généré, puis ses trois plus proches voisins dans l'entraînement.
+
+![Plus proches voisins](results/diffaugment/nearest_neighbours.png)
+
+### Interpolation dans l'espace latent (run diffaugment)
+
+Chaque ligne passe linéairement d'un vecteur latent aléatoire à un autre
+(`python -m sprites_gan.generate --checkpoint results/diffaugment/generator.pt --interpolate 6 --seed 123`).
+Les transitions de forme et de couleur sont progressives, sans saut brusque : le générateur a appris un espace
+continu, ce qui va dans le sens de l'absence de mémorisation.
+
+![Interpolation](results/diffaugment/interpolation.png)
+
+La progression au fil des époques est visible dans `results/<run>/training_progress/`.
+
+## 8. Analyse critique, limites et pistes
+
+### Ce que le modèle a appris
+
+Tous les runs ont appris la structure globale d'un sprite : un fond blanc, une silhouette centrée et compacte, et des
+zones de couleur. En revanche, **aucun run ne produit de créature réellement lisible** : pas d'yeux, de membres ni de
+contours nets, et des textures encore bruitées. Le résultat ressemble davantage à des « taches » au style Pokémon qu'à
+de nouveaux Pokémon. Avec 737 images très différentes les unes des autres (un exemplaire par espèce), le modèle dispose
+de peu d'exemples pour apprendre des parties récurrentes.
+
+### Nouveauté et diversité
+
+- **Pas de mémorisation.** La distance médiane d'un sprite généré à son plus proche voisin d'entraînement (0,197 à
+  0,204) est du même ordre que celle d'un vrai sprite de test, jamais vu (0,195). Le taux de copies suspectes
+  (2,8 % à 8 %) est proche des 5 % attendus par construction du seuil. La figure des plus proches voisins le confirme :
+  les voisins trouvés n'ont qu'une vague ressemblance de couleur ou de silhouette.
+- **Pas d'effondrement de modes**, sauf partiellement pour `no_flip` : la diversité des sprites générés est égale à
+  celle des sprites réels (0,28 à 0,29) pour trois runs, mais plus faible sans symétrie (0,241).
+- **Nuance importante :** l'absence de copie est ici facile à obtenir, car des images floues sont loin de tout. Ces
+  mesures écartent la mémorisation, mais elles ne prouvent pas la qualité.
+
+### Effet des réglages
+
+- **Dimension latente (`latent_16`)** : pas de différence notable avec `baseline`. Seize dimensions suffisent pour
+  ce dataset ; la dimension latente n'est pas le facteur limitant.
+- **Symétrie horizontale (`no_flip`)** : sans elle, le discriminateur prend le dessus plus tôt (vers l'époque 200
+  contre 300 à 400). Les échantillons sont plus bruités, avec un fond gris, et moins divers. Doubler artificiellement
+  les 737 images aide donc nettement.
+- **DiffAugment** : c'est le changement le plus marqué. Sans lui, les trois runs montrent le même symptôme : à la fin,
+  le discriminateur reconnaît presque parfaitement les vraies images (D(x) ≈ 0,88) et rejette les fausses
+  (D(G(z)) ≈ 0,01 à 0,03). La perte du générateur remonte alors, avec des pics d'instabilité. C'est le sur-apprentissage
+  typique d'un discriminateur sur peu de données. Avec DiffAugment, l'équilibre s'établit dès l'époque 100 environ et
+  reste stable (D(x) ≈ 0,52, D(G(z)) ≈ 0,39, pertes plates). Visuellement, les sprites sont plus lisses, le fond est
+  plus propre et chaque créature a une palette plus cohérente, à diversité égale (0,284). C'est le meilleur réglage :
+  le notebook de démo l'utilise par défaut.
+
+### Limites
+
+- **Résolution** : passer de 256 à 32 pixels avec un filtre Lanczos produit des images lissées, qui ne sont pas du
+  vrai pixel art (pas de palette limitée, contours anti-crénelés). Le modèle apprend donc à imiter des miniatures
+  floues.
+- **Taille du dataset** : 737 images, une par espèce, c'est très peu pour un GAN entraîné de zéro.
+- **Évaluation** : la distance pixel ne mesure pas la qualité perçue. Aucune mesure automatique ne dit « c'est un
+  Pokémon crédible » ; le jugement visuel reste nécessaire, et il est subjectif.
+- **Une seule graine par réglage** : les écarts faibles (par exemple entre `baseline` et `latent_16`) peuvent venir
+  du hasard. Il faudrait répéter chaque run avec plusieurs graines pour conclure.
+- **Fond blanc** : la transparence est perdue, et un sprite blanc se confond avec le fond.
+
+### Pistes d'amélioration
+
+- **Spectral normalization** ou **WGAN-GP** pour stabiliser encore l'entraînement.
+- **GAN conditionnel par type** (feu, eau, plante…) pour contrôler la génération, à partir d'un fichier de types.
+- **Vrai pixel art** : partir de sprites de jeu natifs (par exemple 96 × 96 recadrés) et quantifier les couleurs
+  générées sur une palette réduite.
+- **Plusieurs graines par réglage** pour mesurer la variance des résultats.
+- Un modèle plus récent (diffusion légère) produirait probablement des formes plus nettes, au prix d'un temps
+  d'entraînement plus long.
 
 ## 9. Structure du dépôt
 
@@ -194,8 +287,8 @@ results/        poids du générateur, figures et mesures de chaque run
 ## 10. Contributions et outils utilisés
 
 - **Clément :** choix du sujet et du dataset, entraînements, analyse des résultats, rédaction. **À COMPLÉTER**
-- **Assistant IA :** le code initial et la structure de ce README ont été rédigés avec l'aide de Claude (Anthropic),
-  puis relus et validés par l'auteur.
+- **Assistant IA :** le code, la structure de ce README et une première version de l'analyse ont été rédigés avec
+  l'aide de Claude (Anthropic), puis relus, exécutés et validés par l'auteur.
 - Références : S. Zhao et al., *Differentiable Augmentation for Data-Efficient GAN Training*, NeurIPS 2020 ;
   A. Radford, L. Metz, S. Chintala, *Unsupervised Representation Learning with Deep Convolutional
   Generative Adversarial Networks*, ICLR 2016 ; I. Goodfellow et al., *Generative Adversarial Nets*, NeurIPS 2014 ;
