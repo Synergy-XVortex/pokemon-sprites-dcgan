@@ -1,0 +1,25 @@
+# Variation 3: baseline + DiffAugment (color, translation, cutout) on every discriminator input,
+# to reduce discriminator overfitting on the 737 training sprites.
+name: diffaugment
+seed: 42
+deterministic: true
+output_root: runs
+data:
+  processed_dir: data/processed
+  horizontal_flip: true
+  diff_augment_policy: "color,translation,cutout"
+model:
+  latent_dim: 100
+  generator_features: 64
+  discriminator_features: 64
+training:
+  epochs: 500
+  batch_size: 64
+  learning_rate_generator: 0.0002
+  learning_rate_discriminator: 0.0002
+  adam_beta1: 0.5
+  adam_beta2: 0.999
+  real_label: 0.9
+  sample_every_epochs: 25
+  checkpoint_every_epochs: 100
+  num_fixed_samples: 64

@@ -13,6 +13,9 @@ import yaml
 class DataConfig:
     processed_dir: str = "data/processed"
     horizontal_flip: bool = True
+    # DiffAugment operations applied to every discriminator input, e.g. "color,translation,cutout".
+    # Empty string disables it.
+    diff_augment_policy: str = ""
 
 
 @dataclass

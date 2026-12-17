@@ -6,6 +6,7 @@ output_root: runs
 data:
   processed_dir: data/processed
   horizontal_flip: true
+  diff_augment_policy: ""
 model:
   latent_dim: 16
   generator_features: 64

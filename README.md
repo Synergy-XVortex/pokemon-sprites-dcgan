@@ -82,6 +82,13 @@ DCGAN pour images 32 × 32 (`sprites_gan/model.py`) :
 | `baseline` | — | Référence |
 | `latent_16` | dimension latente 16 au lieu de 100 | Un espace latent plus petit réduit-il la diversité ? |
 | `no_flip` | pas de symétrie horizontale | L'augmentation limite-t-elle le sur-apprentissage du discriminateur et la copie ? |
+| `diffaugment` | DiffAugment (couleur, translation, cutout) sur toutes les entrées du discriminateur | Empêcher le discriminateur de mémoriser les 737 sprites améliore-t-il les échantillons ? |
+
+**DiffAugment** (Zhao et al., 2020, `sprites_gan/diff_augment.py`) applique les *mêmes* transformations aléatoires
+aux images réelles et générées à chaque passage dans le discriminateur, y compris lors de la mise à jour du
+générateur. Les opérations étant différentiables, le gradient remonte jusqu'au générateur. Augmenter seulement les
+vraies images apprendrait au générateur à produire des images « augmentées » (décalées, découpées) ; augmenter les
+deux empêche surtout le discriminateur de reconnaître les images d'entraînement par cœur.
 
 ## 4. Installation
 
@@ -110,12 +117,14 @@ python -m sprites_gan.prepare_data --download
 python -m sprites_gan.train --config configs/baseline.yaml
 python -m sprites_gan.train --config configs/latent_16.yaml
 python -m sprites_gan.train --config configs/no_flip.yaml
+python -m sprites_gan.train --config configs/diffaugment.yaml
 
 # 3. Évaluer chaque run (results/<nom>/) puis les comparer (results/comparison.md)
 python -m sprites_gan.evaluate --run runs/baseline
 python -m sprites_gan.evaluate --run runs/latent_16
 python -m sprites_gan.evaluate --run runs/no_flip
-python -m sprites_gan.compare results/baseline results/latent_16 results/no_flip
+python -m sprites_gan.evaluate --run runs/diffaugment
+python -m sprites_gan.compare results/baseline results/latent_16 results/no_flip results/diffaugment
 
 # 4. Générer de nouveaux sprites (outputs/)
 python -m sprites_gan.generate --checkpoint results/baseline/generator.pt --num 64 --seed 123 --save-individual
@@ -176,7 +185,7 @@ seulement ~80 images de test.
 ## 9. Structure du dépôt
 
 ```
-configs/        hyperparamètres et graines des trois réglages
+configs/        hyperparamètres et graines des quatre réglages
 sprites_gan/    code : préparation, modèle, entraînement, génération, évaluation
 notebooks/      demo.ipynb, démonstration interactive
 results/        poids du générateur, figures et mesures de chaque run
@@ -187,7 +196,8 @@ results/        poids du générateur, figures et mesures de chaque run
 - **Clément :** choix du sujet et du dataset, entraînements, analyse des résultats, rédaction. **À COMPLÉTER**
 - **Assistant IA :** le code initial et la structure de ce README ont été rédigés avec l'aide de Claude (Anthropic),
   puis relus et validés par l'auteur.
-- Références : A. Radford, L. Metz, S. Chintala, *Unsupervised Representation Learning with Deep Convolutional
+- Références : S. Zhao et al., *Differentiable Augmentation for Data-Efficient GAN Training*, NeurIPS 2020 ;
+  A. Radford, L. Metz, S. Chintala, *Unsupervised Representation Learning with Deep Convolutional
   Generative Adversarial Networks*, ICLR 2016 ; I. Goodfellow et al., *Generative Adversarial Nets*, NeurIPS 2014 ;
   tutoriel DCGAN de PyTorch.
 

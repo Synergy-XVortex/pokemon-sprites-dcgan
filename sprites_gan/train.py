@@ -18,6 +18,7 @@ import torch
 from torch import nn
 
 from sprites_gan.config import ExperimentConfig
+from sprites_gan.diff_augment import diff_augment, parse_policy
 from sprites_gan.model import Discriminator, Generator, count_parameters, init_dcgan_weights
 from sprites_gan.plots import plot_loss_curves
 from sprites_gan.utils import (
@@ -79,6 +80,12 @@ def train(config: ExperimentConfig) -> Path:
         discriminator.parameters(), lr=tcfg.learning_rate_discriminator, betas=(tcfg.adam_beta1, tcfg.adam_beta2)
     )
     criterion = nn.BCEWithLogitsLoss()
+    policy = config.data.diff_augment_policy
+    parse_policy(policy)  # Fail before training starts if the policy has a typo.
+
+    def discriminate(batch: torch.Tensor) -> torch.Tensor:
+        # Real and fake images go through the same augmentation, in both the D and the G steps.
+        return discriminator(diff_augment(batch, policy))
 
     batch_rng = torch.Generator().manual_seed(config.seed)
     # The same latent vectors are rendered at every checkpoint to visualise progress.
@@ -106,15 +113,15 @@ def train(config: ExperimentConfig) -> Path:
 
                 # Discriminator step: maximise log D(x) + log(1 - D(G(z))).
                 fake = generator(generator.sample_latent(batch_size))
-                logits_real = discriminator(real)
-                logits_fake = discriminator(fake.detach())
+                logits_real = discriminate(real)
+                logits_fake = discriminate(fake.detach())
                 loss_d = criterion(logits_real, real_targets) + criterion(logits_fake, fake_targets)
                 optimizer_d.zero_grad(set_to_none=True)
                 loss_d.backward()
                 optimizer_d.step()
 
                 # Generator step, non-saturating loss: maximise log D(G(z)).
-                logits_fake_for_g = discriminator(fake)
+                logits_fake_for_g = discriminate(fake)
                 loss_g = criterion(logits_fake_for_g, torch.ones(batch_size, device=device))
                 optimizer_g.zero_grad(set_to_none=True)
                 loss_g.backward()

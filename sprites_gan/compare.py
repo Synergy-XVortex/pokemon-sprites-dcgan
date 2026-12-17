@@ -14,9 +14,9 @@ from sprites_gan.config import ExperimentConfig
 from sprites_gan.plots import plot_loss_comparison
 
 TABLE_HEADER = (
-    "| Run | Latent dim | Flip | Epochs | Train time (min) | NN dist. generated (median) "
+    "| Run | Latent dim | Flip | DiffAugment | Epochs | Train time (min) | NN dist. generated (median) "
     "| NN dist. test (median) | Suspected copies | Diversity generated / test |\n"
-    "|---|---|---|---|---|---|---|---|---|\n"
+    "|---|---|---|---|---|---|---|---|---|---|\n"
 )
 
 
@@ -29,6 +29,7 @@ def table_row(result_dir: Path) -> str:
     diversity = metrics["diversity_mean_pairwise_distance"]
     return (
         f"| {metrics['run']} | {config.model.latent_dim} | {config.data.horizontal_flip} "
+        f"| {config.data.diff_augment_policy or '-'} "
         f"| {config.training.epochs} | {minutes} "
         f"| {nn['generated']['median']:.3f} | {nn['test_reference']['median']:.3f} "
         f"| {metrics['suspected_copy_rate']:.1%} "
